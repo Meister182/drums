@@ -21,7 +21,7 @@ Old share links (`/drums/?sig=…`) redirect to `/drums/legacy/` with the same q
 
 ## Input
 
-- Keyboard: one lane (Space, F, J), hands (F = left, J = right), kit (J cymbal, F snare, K tom, Space kick).
+- Keyboard: one lane (Space, F, J), hands (F = left, J = right), kit (J cymbal, F snare, K tom, Space kick, C hi-hat foot).
 - Touch: on-screen pads (`pointerdown`, no click delay).
 - Electronic kits: Web MIDI, General MIDI drum notes.
 

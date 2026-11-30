@@ -19,7 +19,6 @@ export function timingView(root: HTMLElement) {
   let grader: Grader | null = null;
   let started = 0;
   let tapCount = 0;
-  let stoppedByUser = false;
 
   const chart = svg('svg', { viewBox: '0 0 400 120', class: 'timing-chart', role: 'img' }) as SVGSVGElement;
   const needle = h('div', { class: 'needle' });
@@ -54,13 +53,11 @@ export function timingView(root: HTMLElement) {
 
   async function toggle() {
     if (running) {
-      stoppedByUser = true;
       engine.stop();
       return;
     }
     await engine.ensure().catch(() => undefined);
     running = true;
-    stoppedByUser = false;
     started = performance.now();
     tapCount = 0;
     clear(results);
@@ -71,6 +68,7 @@ export function timingView(root: HTMLElement) {
     readout.textContent = t('timingGo');
     input.mode = 'one';
     input.active = true;
+    input.capture = true;
     engine.play(
       {
         pattern: p,
@@ -92,16 +90,17 @@ export function timingView(root: HTMLElement) {
           if (f.phase === 'countin') readout.textContent = t('countInN', { n: f.beatsLeft });
           else if (grader) grader.sweep(engine.heardAt());
         },
-        onEnd: finish,
+        onEnd: (completed) => finish(completed),
       },
     );
   }
 
-  function finish() {
+  function finish(completed: boolean) {
     running = false;
+    input.capture = false;
     startBtn.textContent = `● ${t('start')}`;
     logPractice((performance.now() - started) / 1000);
-    if (!grader || stoppedByUser) {
+    if (!grader || !completed) {
       readout.textContent = t('timingReady');
       grader = null;
       return;
@@ -212,6 +211,7 @@ export function timingView(root: HTMLElement) {
   return () => {
     off();
     input.active = false;
+    input.capture = false;
     engine.stop();
   };
 }

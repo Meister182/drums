@@ -46,7 +46,6 @@ const ROUTES: { pattern: RegExp; view: View; nav?: string }[] = [
 ];
 
 let cleanup: (() => void) | void;
-let lastPath = '';
 
 function header(active?: string) {
   const link = (path: string, label: string, key: string) =>
@@ -117,11 +116,9 @@ function footer() {
   );
 }
 
-function route(force = false) {
+/** Draw the page for the current hash. `keepScroll` keeps the position, for a language switch. */
+function route(keepScroll = false) {
   const path = location.hash.replace(/^#\/?/, '');
-  if (!force && path === lastPath) return;
-  const samePage = path === lastPath;
-  lastPath = path;
   if (typeof cleanup === 'function') cleanup();
   cleanup = undefined;
   engine.stop();
@@ -132,7 +129,7 @@ function route(force = false) {
   document.documentElement.lang = app.lang === 'pt' ? 'pt-BR' : 'en';
 
   const body = document.getElementById('app')!;
-  const scroll = samePage ? window.scrollY : 0;
+  const scroll = keepScroll ? window.scrollY : 0;
   clear(body);
   const main = h('main', { id: 'main', tabindex: '-1' });
   body.append(
@@ -170,4 +167,4 @@ const fontsReady = Promise.race([
   Promise.all([document.fonts.load('30px Bravura'), document.fonts.load('16px Nunito')]),
   new Promise((resolve) => setTimeout(resolve, 2500)),
 ]);
-void fontsReady.then(() => route(true));
+void fontsReady.then(() => route());

@@ -227,6 +227,8 @@ export function studioView(root: HTMLElement, [code]: string[]) {
   }
 
   function buildGrid() {
+    const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.cell : undefined;
+    gridHelpEl.textContent = t('gridHelp', { beats: beatsPerBar(p.sig) });
     clear(gridWrap);
     const n = totalSteps(p);
     const perBar = stepsPerBar(p);
@@ -268,6 +270,7 @@ export function studioView(root: HTMLElement, [code]: string[]) {
       track.hits.forEach((v, i) => {
         const cell = h('button', {
           type: 'button',
+          data: { cell: `${track.inst}-${i}` },
           class: `seq-cell v${v} ${cellClass(i)}`,
           'aria-label': `${instName(track.inst)} ${i + 1}`,
           'aria-pressed': v ? 'true' : 'false',
@@ -320,6 +323,7 @@ export function studioView(root: HTMLElement, [code]: string[]) {
       });
     }
     gridWrap.append(table);
+    if (focused) (gridWrap.querySelector(`[data-cell="${focused}"]`) as HTMLElement | null)?.focus();
   }
 
   window.addEventListener('pointerup', onUp);
@@ -440,6 +444,7 @@ export function studioView(root: HTMLElement, [code]: string[]) {
     );
   }
 
+  const gridHelpEl = h('p', { class: 'muted small' });
   const actions = h(
     'div',
     { class: 'actions no-print' },
@@ -517,7 +522,8 @@ export function studioView(root: HTMLElement, [code]: string[]) {
         'section',
         { class: 'panel no-print' },
         h('div', { class: 'row' }, brushBar, addSelect, stickTools),
-        h('p', { class: 'muted small' }, t('gridHelp', { beats: beatsPerBar(p.sig) })),
+        h('p', { class: 'muted small' }, t('limbsHelp')),
+        gridHelpEl,
         gridWrap,
       ),
       paper,

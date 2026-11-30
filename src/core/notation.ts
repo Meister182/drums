@@ -47,7 +47,7 @@ export type ScoreOptions = {
 const INK = '#2b2220';
 const SOFT = '#8a7a6d';
 
-const LANE_LINE: Record<Lane, number> = { cym: -0.5, tom: 0.5, sn: 1.5, any: 1.5, R: 1.5, L: 1.5, bd: 3.5 };
+const LANE_LINE: Record<Lane, number> = { cym: -0.5, tom: 0.5, sn: 1.5, any: 1.5, R: 1.5, L: 1.5, bd: 3.5, hf: 4.5 };
 
 function voiceTracks(p: Pattern) {
   const hands = p.tracks.filter((t) => !INST_INFO[t.inst].foot);
@@ -139,7 +139,7 @@ export function renderScore(host: HTMLElement, p: Pattern, options: ScoreOptions
         const tickables: StaveNote[] = [];
         const hitAt = (s: number) => v.tracks.filter((t) => t.hits[s]);
         const anyHit = Array.from({ length: perBar }, (_, i) => hitAt(barStart + i).length > 0).some(Boolean);
-        const restKey = voices.length === 1 ? 'b/4' : v.dir === 1 ? 'e/5' : 'e/4';
+        const restKey = voices.length === 1 ? 'b/4' : v.dir === 1 ? 'e/5' : 'd/4';
         const whole = barRest(p.sig);
 
         if (!anyHit && whole) {
@@ -232,6 +232,9 @@ export function renderScore(host: HTMLElement, p: Pattern, options: ScoreOptions
         }
         const voice = new Voice({ numBeats: num, beatValue: den }).setStrict(false);
         voice.addTickables(tickables);
+        if (voice.getTicksUsed().value() !== voice.getTotalTicks().value()) {
+          console.warn(`Bar ${bar + 1} does not add up to ${p.sig}`);
+        }
         allVoices.push(voice);
       }
 

@@ -40,7 +40,7 @@ export function homeView(root: HTMLElement) {
         'ul',
         { class: 'stats' },
         h('li', null, sprite('star', 20), t('statStars', { n: totals.earned, total: totals.total })),
-        h('li', null, sprite('heart', 20), t('statStreak', { n: streak(log) })),
+        h('li', null, sprite('heart', 20), streak(log) ? t('statStreak', { n: streak(log) }) : t('statNoStreak')),
         h('li', null, sprite('metronome', 20), t('statWeek', { n: Math.round(week / 60) })),
       ),
     ),

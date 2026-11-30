@@ -195,6 +195,23 @@ export const W5: World = {
             bd: 'x..x ...x .x.. ..x.|x..x ...x ..x. .x..',
           },
         },
+        {
+          id: 'four-limbs',
+          title: { en: 'Four limbs together', pt: 'Os quatro membros juntos' },
+          info: {
+            en: 'Ride with the right hand, snare on 2 and 4, kick on 1 and 3, and the hi-hat foot on every "&". Not linear: this one trains all four limbs at once.',
+            pt: 'Condução com a mão direita, Caixa no 2 e no 4, Bumbo no 1 e no 3 e o pé do Chimbal em cada "e". Não é linear: este treina os quatro membros ao mesmo tempo.',
+          },
+          sub: 2,
+          bpm: 70,
+          goal: 100,
+          tracks: {
+            rd: 'x. x. x. x.',
+            sn: '.. x. .. x.',
+            bd: 'x. .. x. ..',
+            hf: '.x .x .x .x',
+          },
+        },
       ],
     },
     {

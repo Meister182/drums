@@ -1,12 +1,12 @@
 export type SigId = '2/4' | '3/4' | '4/4' | '5/4' | '6/8' | '9/8' | '12/8';
 export type Sub = 1 | 2 | 3 | 4 | 6 | 8;
-export type Inst = 'cr' | 'rd' | 'hho' | 'hh' | 't1' | 'sn' | 't2' | 'ft' | 'bd';
+export type Inst = 'cr' | 'rd' | 'hho' | 'hh' | 't1' | 'sn' | 't2' | 'ft' | 'bd' | 'hf';
 /** 0 rest, 1 hit, 2 accent, 3 ghost note. */
 export type Hit = 0 | 1 | 2 | 3;
 /** 0 none, 1 right, 2 left. */
 export type Hand = 0 | 1 | 2;
 export type InputMode = 'one' | 'hands' | 'kit';
-export type Lane = 'any' | 'R' | 'L' | 'cym' | 'sn' | 'tom' | 'bd';
+export type Lane = 'any' | 'R' | 'L' | 'cym' | 'sn' | 'tom' | 'bd' | 'hf';
 
 export type Track = { inst: Inst; hits: Hit[] };
 
@@ -24,7 +24,8 @@ export type Pattern = {
 export const SIGS: SigId[] = ['2/4', '3/4', '4/4', '5/4', '6/8', '9/8', '12/8'];
 export const SUBS: Sub[] = [1, 2, 3, 4, 6, 8];
 export const COMPOUND_SUBS: Sub[] = [1, 3, 6];
-export const INSTS: Inst[] = ['cr', 'rd', 'hho', 'hh', 't1', 'sn', 't2', 'ft', 'bd'];
+// Order matters: share codes store the index, so only ever append.
+export const INSTS: Inst[] = ['cr', 'rd', 'hho', 'hh', 't1', 'sn', 't2', 'ft', 'bd', 'hf'];
 export const MIN_BPM = 30;
 export const MAX_BPM = 260;
 export const MAX_BARS = 16;
@@ -50,6 +51,7 @@ export const INST_INFO: Record<Inst, InstInfo> = {
   t2: { id: 't2', key: 'd/5', cross: false, foot: false, lane: 'tom', sample: 'tomMid' },
   ft: { id: 'ft', key: 'a/4', cross: false, foot: false, lane: 'tom', sample: 'tomFloor' },
   bd: { id: 'bd', key: 'f/4', cross: false, foot: true, lane: 'bd', sample: 'kick' },
+  hf: { id: 'hf', key: 'd/4', cross: true, foot: true, lane: 'hf', sample: 'hihatFoot' },
 };
 
 export const isCompound = (sig: SigId) => {
@@ -113,7 +115,7 @@ export function lanesFor(p: Pattern): Lane[] {
   if (p.input === 'one') return ['any'];
   if (p.input === 'hands') return p.sticking ? ['L', 'R'] : ['any'];
   const used = new Set(p.tracks.filter((t) => t.hits.some(Boolean)).map((t) => INST_INFO[t.inst].lane));
-  return (['cym', 'tom', 'sn', 'bd'] as Lane[]).filter((l) => used.has(l));
+  return (['cym', 'tom', 'sn', 'bd', 'hf'] as Lane[]).filter((l) => used.has(l));
 }
 
 const clean = (s: string) => s.replace(/[\s|]/g, '');
@@ -190,6 +192,7 @@ export function emptyPattern(): Pattern {
       { inst: 'hh', hits: Array(8).fill(0) },
       { inst: 'sn', hits: Array(8).fill(0) },
       { inst: 'bd', hits: Array(8).fill(0) },
+      { inst: 'hf', hits: Array(8).fill(0) },
     ],
     sticking: null,
     input: 'kit',

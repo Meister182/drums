@@ -162,7 +162,9 @@ export const loadLibrary = () => normalizeLibrary(read(KEYS.library));
 
 export function saveToLibrary(title: string, code: string, id?: string): SavedSheet[] {
   const items = loadLibrary();
-  const entry: SavedSheet = { id: id ?? crypto.randomUUID(), title: title.slice(0, 120), code, savedAt: Date.now() };
+  // Saving the same exercise twice updates it instead of adding a copy.
+  const same = items.find((i) => i.code === code);
+  const entry: SavedSheet = { id: id ?? same?.id ?? crypto.randomUUID(), title: title.slice(0, 120), code, savedAt: Date.now() };
   const next = [entry, ...items.filter((i) => i.id !== entry.id)];
   write(KEYS.library, { version: 1, items: next });
   return next;

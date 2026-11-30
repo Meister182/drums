@@ -76,8 +76,8 @@ export const W4: World = {
           id: 'jazz-ride',
           title: { en: 'Jazz ride pattern', pt: 'Condução de jazz' },
           info: {
-            en: 'Ride on "1, 2 let, 3, 4 let". Add a few light snare and kick notes.',
-            pt: 'Condução no "1, 2 let, 3, 4 let". Some algumas notas leves de Caixa e Bumbo.',
+            en: 'Ride on "1, 2 let, 3, 4 let", hi-hat foot on 2 and 4. Add a few light snare and kick notes.',
+            pt: 'Condução no "1, 2 let, 3, 4 let", pé do Chimbal no 2 e no 4. Some algumas notas leves de Caixa e Bumbo.',
           },
           sub: 3,
           bpm: 100,
@@ -86,6 +86,7 @@ export const W4: World = {
             rd: 'x.. x.x x.. x.x|x.. x.x x.. x.x',
             sn: '... ... ..x ...|... ..x ... ...',
             bd: 'x.. ... ... ...|x.. ... ... ...',
+            hf: '... x.. ... x..|... x.. ... x..',
           },
         },
         {

@@ -21,7 +21,8 @@ type SampleId =
   | 'crash'
   | 'tomHigh'
   | 'tomMid'
-  | 'tomFloor';
+  | 'tomFloor'
+  | 'hihatFoot';
 
 const FILES: Record<SampleId, { files: string[]; gain: number }> = {
   kick: { files: ['kick-1.wav', 'kick-2.wav'], gain: 1 },
@@ -34,6 +35,8 @@ const FILES: Record<SampleId, { files: string[]; gain: number }> = {
   tomHigh: { files: ['tom-high-1.wav'], gain: 0.75 },
   tomMid: { files: ['tom-mid-1.wav'], gain: 0.75 },
   tomFloor: { files: ['tom-floor-1.wav'], gain: 0.8 },
+  // The kit has no pedal sample: a soft, darker, clipped closed hi-hat stands in.
+  hihatFoot: { files: [], gain: 0.45 },
 };
 
 const VELOCITY: Record<Exclude<Hit, 0>, number> = { 1: 0.72, 2: 1, 3: 0.25 };
@@ -64,7 +67,8 @@ export type Frame =
 type Listener = {
   onFrame?: (frame: Frame) => void;
   onPass?: (info: PassInfo) => void;
-  onEnd?: () => void;
+  /** `completed` is true when every pass played, false when stopped early. */
+  onEnd?: (completed: boolean) => void;
 };
 
 type Queued = { time: number; frame: Frame };
@@ -86,6 +90,9 @@ export class Engine {
     if (!this.ctx) {
       const Ctx =
         window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      // iOS mutes Web Audio with the ring switch unless the session is "playback".
+      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = 'playback';
       this.ctx = new Ctx({ latencyHint: 'interactive' });
       this.master = this.ctx.createGain();
       this.master.connect(this.ctx.destination);
@@ -145,14 +152,22 @@ export class Engine {
     return ctx.currentTime - latency - (performance.now() - perfTime) / 1000;
   }
 
-  playInst(inst: Inst, time: number, hit: Exclude<Hit, 0> = 1) {
+  playInst(inst: Inst, time: number, hit: Exclude<Hit, 0> = 1, out?: AudioNode) {
     const info = INST_INFO[inst];
-    this.sample(info.sample as SampleId, time, VELOCITY[hit], inst);
+    this.sample(info.sample as SampleId, time, VELOCITY[hit], inst, out);
   }
 
-  private sample(id: SampleId, time: number, velocity: number, inst?: Inst) {
+  /** A gate in front of a bus, so a transport can silence what it already scheduled. */
+  gate(bus: 'kit' | 'click'): GainNode {
+    const ctx = this.context();
+    const g = ctx.createGain();
+    g.connect(bus === 'kit' ? this.kitBus! : this.clickBus!);
+    return g;
+  }
+
+  private sample(id: SampleId, time: number, velocity: number, inst?: Inst, out?: AudioNode) {
     const ctx = this.ctx;
-    const set = this.buffers.get(id);
+    const set = this.buffers.get(id === 'hihatFoot' ? 'hihat' : id);
     if (!ctx || !set || !this.kitBus) return;
     const t = Math.max(time, ctx.currentTime);
     const i = this.robin.get(id) ?? 0;
@@ -161,17 +176,28 @@ export class Engine {
     src.buffer = set[i];
     const gain = ctx.createGain();
     gain.gain.value = FILES[id].gain * velocity;
-    src.connect(gain).connect(this.kitBus);
-    if (inst === 'hh' && this.openHat) {
+    if (id === 'hihatFoot') {
+      const tone = ctx.createBiquadFilter();
+      tone.type = 'lowpass';
+      tone.frequency.value = 4200;
+      src.playbackRate.value = 0.82;
+      gain.gain.setValueAtTime(FILES[id].gain * velocity, t + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      src.connect(tone).connect(gain).connect(out ?? this.kitBus);
+    } else {
+      src.connect(gain).connect(out ?? this.kitBus);
+    }
+    if ((inst === 'hh' || inst === 'hf') && this.openHat) {
       this.openHat.gain.setTargetAtTime(0, t, 0.015);
       this.openHat = null;
     }
     if (inst === 'hho') this.openHat = gain;
     src.start(t);
+    if (id === 'hihatFoot') src.stop(t + 0.15);
     src.onended = () => gain.disconnect();
   }
 
-  click(time: number, level: 0 | 1 | 2) {
+  click(time: number, level: 0 | 1 | 2, out?: AudioNode) {
     const ctx = this.ctx;
     if (!ctx || !this.clickBus) return;
     const t = Math.max(time, ctx.currentTime);
@@ -183,7 +209,7 @@ export class Engine {
         const g = ctx.createGain();
         g.gain.value = [0.25, 0.45, 0.7][level];
         src.playbackRate.value = level === 2 ? 1.12 : 1;
-        src.connect(g).connect(this.clickBus);
+        src.connect(g).connect(out ?? this.clickBus);
         src.start(t);
         src.onended = () => g.disconnect();
         return;
@@ -200,7 +226,7 @@ export class Engine {
     env.gain.setValueAtTime(0.0001, t);
     env.gain.exponentialRampToValueAtTime(peak, t + 0.002);
     env.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    osc.connect(env).connect(this.clickBus);
+    osc.connect(env).connect(out ?? this.clickBus);
     osc.start(t);
     osc.stop(t + length + 0.02);
     osc.onended = () => env.disconnect();
@@ -236,6 +262,8 @@ export class Transport {
   private countInSteps: number;
   private countInDur: number;
   private bar = 0;
+  private kitGate: GainNode;
+  private clickGate: GainNode;
 
   constructor(
     private engine: Engine,
@@ -243,6 +271,8 @@ export class Transport {
     private listener: Listener,
   ) {
     const ctx = engine.ctx as AudioContext;
+    this.kitGate = engine.gate('kit');
+    this.clickGate = engine.gate('click');
     this.bpm = o.bpm;
     const beats = beatsPerBar(o.pattern.sig);
     const compound = isCompound(o.pattern.sig);
@@ -255,15 +285,22 @@ export class Transport {
     this.raf = requestAnimationFrame(this.frame);
   }
 
-  stop() {
+  stop(completed = false) {
     if (!this.running) return;
     this.running = false;
     clearInterval(this.timer);
     cancelAnimationFrame(this.raf);
-    this.listener.onEnd?.();
+    if (!completed) {
+      // Silence strokes already queued in the look-ahead window.
+      const ctx = this.engine.ctx!;
+      for (const g of [this.kitGate, this.clickGate]) g.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+    }
+    const gates = [this.kitGate, this.clickGate];
+    window.setTimeout(() => gates.forEach((g) => g.disconnect()), completed ? 3000 : 200);
+    this.listener.onEnd?.(completed);
   }
 
-  /** Stop and silence everything already scheduled. */
+  /** Queue every stroke and click that falls inside the look-ahead window. */
   private schedule = () => {
     const ctx = this.engine.ctx;
     if (!ctx || !this.running) return;
@@ -278,7 +315,7 @@ export class Transport {
         const i = this.countInSteps - this.countInLeft;
         const perBeat = compound ? 3 : 1;
         const onBeat = i % perBeat === 0;
-        this.engine.click(this.nextTime, i === 0 ? 2 : onBeat ? 1 : 0);
+        this.engine.click(this.nextTime, i === 0 ? 2 : onBeat ? 1 : 0, this.clickGate);
         if (onBeat) {
           const beatsLeft = (this.countInSteps - i) / perBeat;
           this.queue.push({ time: this.nextTime, frame: { phase: 'countin', beatsLeft, bpm: this.bpm } });
@@ -314,7 +351,7 @@ export class Transport {
       if (this.o.guide) {
         for (const track of p.tracks) {
           const hit = track.hits[s];
-          if (hit) this.engine.playInst(track.inst, t, hit);
+          if (hit) this.engine.playInst(track.inst, t, hit, this.kitGate);
         }
       }
       if (this.o.metronome) {
@@ -322,9 +359,9 @@ export class Transport {
         const gap = this.o.gap;
         const silent = gap ? this.bar % (gap.on + gap.off) >= gap.on : false;
         if (!silent) {
-          if (inBar === 0) this.engine.click(t, 2);
-          else if (inBar % p.sub === 0) this.engine.click(t, 1);
-          else if (this.o.metroSubdivide) this.engine.click(t, 0);
+          if (inBar === 0) this.engine.click(t, 2, this.clickGate);
+          else if (inBar % p.sub === 0) this.engine.click(t, 1, this.clickGate);
+          else if (this.o.metroSubdivide) this.engine.click(t, 0, this.clickGate);
         }
       }
       this.queue.push({ time: t, frame: { phase: 'play', pass: this.pass, step: s, bpm: this.bpm, time: t } });
@@ -348,7 +385,7 @@ export class Transport {
     if (latest) {
       if (latest.phase === 'play' && latest.step < 0) {
         // Give the final stroke a moment before ending.
-        window.setTimeout(() => this.stop(), 250);
+        window.setTimeout(() => this.stop(true), 250);
         this.queue = [];
         return;
       }

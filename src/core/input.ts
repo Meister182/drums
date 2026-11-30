@@ -6,14 +6,14 @@ type Handler = (e: TapEvent) => void;
 export const KEYMAP: Record<InputMode, Record<string, Lane>> = {
   one: { Space: 'any', KeyF: 'any', KeyJ: 'any', KeyD: 'any', KeyK: 'any', Enter: 'any' },
   hands: { KeyF: 'L', KeyD: 'L', ArrowLeft: 'L', KeyJ: 'R', KeyK: 'R', ArrowRight: 'R' },
-  kit: { KeyJ: 'cym', KeyK: 'tom', KeyF: 'sn', KeyD: 'sn', Space: 'bd', KeyB: 'bd' },
+  kit: { KeyJ: 'cym', KeyK: 'tom', KeyF: 'sn', KeyD: 'sn', Space: 'bd', KeyB: 'bd', KeyC: 'hf' },
 };
 
 /** Key labels shown on pads, per lane. */
 export const KEY_HINT: Record<InputMode, Partial<Record<Lane, string>>> = {
   one: { any: 'Space / F / J' },
   hands: { L: 'F', R: 'J' },
-  kit: { cym: 'J', tom: 'K', sn: 'F', bd: 'Space' },
+  kit: { cym: 'J', tom: 'K', sn: 'F', bd: 'Space', hf: 'C' },
 };
 
 // General MIDI percussion notes to lanes.
@@ -31,7 +31,7 @@ const GM: Record<number, Lane> = {
   48: 'tom',
   50: 'tom',
   42: 'cym',
-  44: 'cym',
+  44: 'hf',
   46: 'cym',
   49: 'cym',
   51: 'cym',
@@ -46,6 +46,8 @@ class InputBus {
   private handlers = new Set<Handler>();
   mode: InputMode = 'one';
   active = false;
+  /** While a test runs, every mapped key is a stroke, even on a focused button. */
+  capture = false;
   midi: MIDIAccess | null = null;
   midiDevices: string[] = [];
 
@@ -72,6 +74,8 @@ class InputBus {
     }
     const lane = KEYMAP[this.mode][e.code];
     if (!lane) return;
+    const control = target?.closest('button, a, summary, [role="button"], input, select');
+    if (!this.capture && control && ['Space', 'Enter', 'ArrowLeft', 'ArrowRight'].includes(e.code)) return;
     e.preventDefault();
     this.emit({ lane, perf: e.timeStamp, source: 'key', velocity: 1 });
   };

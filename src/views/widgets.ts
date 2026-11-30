@@ -99,6 +99,7 @@ const INST_SPRITE: Record<Inst, SpriteName> = {
   t2: 'tom',
   ft: 'tom',
   bd: 'kick',
+  hf: 'hihat',
 };
 
 export const instName = (inst: Inst) => t(`inst_${inst}` as Parameters<typeof t>[0]);
@@ -121,7 +122,7 @@ export function kitExplorer(): Widget {
   const staff = h('div', { class: 'score mini' });
   const name = h('h3', null, t('kitPick'));
   const desc = h('p', { class: 'muted' }, t('kitPickHelp'));
-  const order: Inst[] = ['cr', 'hh', 't1', 't2', 'rd', 'hho', 'sn', 'bd', 'ft'];
+  const order: Inst[] = ['cr', 'hh', 't1', 't2', 'rd', 'hho', 'sn', 'bd', 'ft', 'hf'];
   const buttons = order.map((inst) =>
     h(
       'button',
@@ -143,6 +144,7 @@ export function kitExplorer(): Widget {
       h('span', null, instName(inst)),
     ),
   );
+  requestAnimationFrame(() => renderScore(staff, onePattern('sn'), { maxBarsPerLine: 1 }));
   const el = h(
     'div',
     { class: 'widget kit-explorer panel' },

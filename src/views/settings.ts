@@ -4,8 +4,8 @@ import { Grader } from '../core/grading';
 import { input, KEYMAP } from '../core/input';
 import type { Lane } from '../core/pattern';
 import { sprite } from '../core/sprites';
-import { exportBackup, importBackup, resetProgress, type Theme } from '../core/storage';
-import { app, t, toast, updateSettings } from '../app';
+import { exportBackup, importBackup, loadSettings, resetProgress, type Theme } from '../core/storage';
+import { app, applySettings, t, toast, updateSettings } from '../app';
 
 export function settingsView(root: HTMLElement) {
   document.title = `${t('navSettings')} · Drum Den`;
@@ -56,6 +56,7 @@ export function settingsView(root: HTMLElement) {
         grader = new Grader(0.25);
         input.mode = 'one';
         input.active = true;
+        input.capture = true;
         calStatus.textContent = t('calibrating');
         engine.play(
           {
@@ -70,8 +71,14 @@ export function settingsView(root: HTMLElement) {
             onPass: (info) => {
               for (let i = 0; i < 4; i += 1) grader?.add({ step: i, pass: info.pass, lane: 'any', time: info.start + i * info.stepDur });
             },
-            onEnd: () => {
+            onEnd: (completed) => {
+              input.capture = false;
               if (!grader) return;
+              if (!completed) {
+                grader = null;
+                calStatus.textContent = '';
+                return;
+              }
               const offsets = grader.targets
                 .filter((x) => x.offset !== undefined && x.pass > 0)
                 .map((x) => x.offset! * 1000)
@@ -104,6 +111,11 @@ export function settingsView(root: HTMLElement) {
       if (!file || file.size > 2_000_000) return;
       const ok = importBackup(await file.text());
       toast(ok ? t('importDone') : t('importFail'));
+      if (ok) {
+        app.settings = loadSettings();
+        applySettings();
+        location.reload();
+      }
     },
   });
 
@@ -242,6 +254,7 @@ export function settingsView(root: HTMLElement) {
   return () => {
     off();
     input.active = false;
+    input.capture = false;
     engine.stop();
   };
 }

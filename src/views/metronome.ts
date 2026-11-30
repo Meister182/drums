@@ -54,8 +54,13 @@ export function metronomeView(root: HTMLElement) {
     if (running && restart) void start();
   }
 
+  let run = 0;
   async function start() {
+    const id = ++run;
     await engine.ensure().catch(() => undefined);
+    if (id !== run) return;
+    // Restarting replaces the transport; the old one's end must not reset the face.
+    engine.stop();
     running = true;
     if (!started) started = performance.now();
     startBtn.textContent = `■ ${t('stop')}`;
@@ -86,6 +91,7 @@ export function metronomeView(root: HTMLElement) {
           lights.querySelectorAll('.light').forEach((l, i) => l.classList.toggle('lit', i === beat));
         },
         onEnd: () => {
+          if (id !== run) return;
           running = false;
           startBtn.textContent = `▶ ${t('start')}`;
           pendulum.classList.remove('swinging');
@@ -98,8 +104,9 @@ export function metronomeView(root: HTMLElement) {
   }
 
   async function toggle() {
-    if (running) engine.stop();
-    else await start();
+    if (running) {
+      engine.stop();
+    } else await start();
   }
 
   function tapTempo() {

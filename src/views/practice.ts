@@ -33,7 +33,7 @@ export type PracticeSpec = {
   extraActions?: HTMLElement[];
 };
 
-const LANE_SOUND: Record<Lane, Inst> = { any: 'sn', R: 'sn', L: 'sn', cym: 'hh', sn: 'sn', tom: 't1', bd: 'bd' };
+const LANE_SOUND: Record<Lane, Inst> = { any: 'sn', R: 'sn', L: 'sn', cym: 'hh', sn: 'sn', tom: 't1', bd: 'bd', hf: 'hf' };
 
 function laneLabel(lane: Lane) {
   return t(`lane_${lane}` as Parameters<typeof t>[0]);
@@ -420,14 +420,18 @@ export function practicePanel(spec: PracticeSpec) {
       return;
     }
     stop();
+    if (!engine.ready) {
+      (next === 'test' ? testBtn : listenBtn).textContent = t('loadingSounds');
+    }
     try {
       await engine.ensure();
     } catch {
       toast(t('soundsFailed'));
+      setButtons();
       return;
     }
     mode = next;
-    userStop = false;
+    input.capture = next === 'test';
     started = performance.now();
     clearMarks();
     clear(results);
@@ -461,28 +465,27 @@ export function practicePanel(spec: PracticeSpec) {
           showFrame(f);
         },
         onPass,
-        onEnd: finish,
+        onEnd: (completed) => finish(completed),
       },
     );
     setButtons();
   }
 
-  let userStop = false;
   function stop() {
-    userStop = true;
     engine.stop();
   }
 
-  function finish() {
+  function finish(completed: boolean) {
     const wasTest = mode === 'test';
     mode = 'idle';
+    input.capture = false;
     cursor.hidden = true;
     countBadge.hidden = true;
     liveBpm.textContent = '';
     setButtons();
     logPractice((performance.now() - started) / 1000);
     if (!wasTest || !grader) return;
-    if (userStop) {
+    if (!completed) {
       grader = null;
       results.appendChild(h('p', { class: 'muted' }, t('testStopped')));
       return;
@@ -551,6 +554,7 @@ export function practicePanel(spec: PracticeSpec) {
       void pad.offsetWidth;
       pad.classList.add('hit');
     }
+    if (!engine.ready) void engine.ensure().catch(() => undefined);
     if (app.settings.tapSounds && e.source !== 'midi' && engine.ready) {
       engine.playInst(laneInst(p, e.lane), engine.ctx!.currentTime, 1);
     }
@@ -610,6 +614,7 @@ export function practicePanel(spec: PracticeSpec) {
       stop();
       off();
       input.active = false;
+      input.capture = false;
       unPrint();
       window.removeEventListener('resize', onResize);
     },
