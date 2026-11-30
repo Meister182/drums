@@ -11,7 +11,7 @@ import {
   planSteps,
   strokeHands,
   type Setup,
-} from '../src/model';
+} from '../../src/legacy/model';
 
 const setup = (patch: Partial<Setup> = {}): Setup => ({ ...DEFAULT_SETUP, ...patch });
 

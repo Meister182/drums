@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETUP, type Setup } from '../src/model';
-import { setupFromParams, setupToParams, shareURL } from '../src/share';
+import { DEFAULT_SETUP, type Setup } from '../../src/legacy/model';
+import { setupFromParams, setupToParams, shareURL } from '../../src/legacy/share';
 
 const setup: Setup = {
   ...DEFAULT_SETUP,

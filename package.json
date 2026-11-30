@@ -1,8 +1,7 @@
 {
   "name": "drums",
-  "version": "1.0.0",
-  "description": "Drum exercises for students",
-  "main": "index.js",
+  "version": "2.0.0",
+  "description": "Drum Den: cozy, interactive drum lessons from absolute beginner to intermediate",
   "directories": {
     "doc": "docs"
   },
@@ -21,8 +20,11 @@
   "bugs": {
     "url": "https://github.com/Meister182/drums/issues"
   },
-  "homepage": "https://github.com/Meister182/drums#readme",
+  "homepage": "https://meister182.github.io/drums/",
   "dependencies": {
+    "@fontsource/nunito": "^5.3.0",
+    "@fontsource/pixelify-sans": "^5.3.0",
+    "qrcode-generator": "^2.0.4",
     "vexflow": "^5.2.0"
   },
   "devDependencies": {
@@ -30,5 +32,5 @@
     "vite": "^8.3.8",
     "vitest": "^5.1.1"
   },
-  "private": "true"
+  "private": true
 }
