@@ -33,13 +33,6 @@ export const W4: World = {
           },
         },
         {
-          demo: { sub: 3, bpm: 80, counts: true, tracks: { hh: 'x.x x.x x.x x.x', sn: '... x.. ... x..', bd: 'x.. ... x.. ...' } },
-          caption: {
-            en: 'A basic shuffle groove.',
-            pt: 'Uma levada de shuffle básica.',
-          },
-        },
-        {
           tip: {
             en: 'Hum the full triplet in your head while you play. It keeps the swing even.',
             pt: 'Cante a tercina inteira na cabeça enquanto toca. Isso mantém o swing regular.',
@@ -224,17 +217,6 @@ export const W4: World = {
           },
         },
         {
-          demo: {
-            sub: 2,
-            bpm: 90,
-            tracks: { hho: '.x .x .x .x', hh: 'x. x. x. x.', sn: '.. x. .. x.', bd: 'x. x. x. x.' },
-          },
-          caption: {
-            en: 'The disco beat: open hats on every "&".',
-            pt: 'A levada disco: Chimbal aberto em todo "e".',
-          },
-        },
-        {
           tip: {
             en: 'Closing the hat exactly on time matters as much as opening it.',
             pt: 'Fechar o Chimbal no tempo certo importa tanto quanto abrir.',
@@ -317,17 +299,6 @@ export const W4: World = {
               pt: '**Fantasma**: baqueta bem baixa, quase sem tocar a pele.',
             },
           ],
-        },
-        {
-          demo: {
-            sub: 4,
-            bpm: 80,
-            tracks: { hh: 'x.x. x.x. x.x. x.x.', sn: '...g X..g .g.. X..g', bd: 'x... ..x. ..x. ....' },
-          },
-          caption: {
-            en: 'A funk groove with ghost notes around the backbeat.',
-            pt: 'Uma levada de funk com notas fantasma em volta do backbeat.',
-          },
         },
         {
           tip: {

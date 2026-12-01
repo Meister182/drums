@@ -1,6 +1,7 @@
+import { encodeSheet } from '../core/codec';
 import { h, rich } from '../core/dom';
 import { sprite } from '../core/sprites';
-import { starsOf } from '../core/storage';
+import { loadProgress, starsOf } from '../core/storage';
 import { L, t } from '../app';
 import { allLessons, exKey, findLesson, lessonNumber, patternOf } from '../content/lookup';
 import type { Block, Lesson } from '../content/types';
@@ -53,12 +54,26 @@ export function lessonView(root: HTMLElement, [id]: string[]) {
         h('h3', null, L(ex.title)),
         starRow(starsOf(exKey(lesson, ex)), 18),
       ),
+      bestOf(exKey(lesson, ex)),
       h('p', null, rich(L(ex.info))),
       box.el,
       h(
         'p',
         { class: 'row no-print' },
         h('a', { class: 'btn primary', href: `#/practice/${lesson.id}/${ex.id}` }, `● ${t('practiceIt')}`),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn',
+            title: t('editHint'),
+            onclick: async () => {
+              const code = await encodeSheet({ pattern: p, title: L(ex.title), info: L(ex.info) });
+              location.hash = `#/studio/${code}`;
+            },
+          },
+          `✎ ${t('customize')}`,
+        ),
       ),
     );
   });
@@ -99,6 +114,11 @@ export function lessonView(root: HTMLElement, [id]: string[]) {
     ),
   );
   return () => widgets.forEach((w) => w.destroy());
+}
+
+function bestOf(key: string) {
+  const best = loadProgress()[key];
+  return h('p', { class: 'best-line' }, best ? t('bestScore', { score: best.score, bpm: best.bpm }) : t('noScoreYet'));
 }
 
 export function exerciseIndex(lesson: Lesson, exId: string) {

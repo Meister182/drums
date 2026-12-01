@@ -236,17 +236,6 @@ export const W5: World = {
           },
         },
         {
-          demo: {
-            sub: 2,
-            bpm: 80,
-            tracks: { hh: 'xx xx xx xx', sn: '.. x. .. x.', bd: 'x. .x .. x.' },
-          },
-          caption: {
-            en: 'The 3+3+2 kick, also called the **tresillo**.',
-            pt: 'O Bumbo em 3+3+2, também chamado de **tresillo**.',
-          },
-        },
-        {
           tip: {
             en: 'Keep counting the real beat. Do not let the pattern pull you off the pulse.',
             pt: 'Continue contando o tempo real. Não deixe o desenho tirar você do pulso.',

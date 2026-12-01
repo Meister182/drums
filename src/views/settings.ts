@@ -4,7 +4,7 @@ import { Grader } from '../core/grading';
 import { input, KEYMAP } from '../core/input';
 import type { Lane } from '../core/pattern';
 import { sprite } from '../core/sprites';
-import { exportBackup, importBackup, loadSettings, resetProgress, type Theme } from '../core/storage';
+import { STYLES, exportBackup, importBackup, loadSettings, resetProgress, type Mode } from '../core/storage';
 import { app, applySettings, t, toast, updateSettings } from '../app';
 
 export function settingsView(root: HTMLElement) {
@@ -196,14 +196,35 @@ export function settingsView(root: HTMLElement) {
       'section',
       { class: 'panel settings' },
       h('h2', null, t('look')),
+      h('p', { class: 'muted' }, t('lookHelp')),
+      h(
+        'div',
+        { class: 'style-picker', role: 'radiogroup', 'aria-label': t('styleLabel') },
+        STYLES.map((style) =>
+          h(
+            'label',
+            { class: `style-card style-${style}` },
+            h('input', {
+              type: 'radio',
+              name: 'style',
+              value: style,
+              checked: s.style === style,
+              onchange: () => updateSettings({ style }),
+            }),
+            h('span', { class: 'style-swatch', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')),
+            h('strong', null, t(`style_${style}` as Parameters<typeof t>[0])),
+            h('span', { class: 'small muted' }, t(`styleHelp_${style}` as Parameters<typeof t>[0])),
+          ),
+        ),
+      ),
       h(
         'label',
         { class: 'field' },
-        h('span', null, t('theme')),
+        h('span', null, t('modeLabel')),
         h(
           'select',
-          { onchange: (e: Event) => updateSettings({ theme: (e.target as HTMLSelectElement).value as Theme }) },
-          (['auto', 'day', 'night'] as Theme[]).map((v) => h('option', { value: v, selected: s.theme === v }, t(`theme_${v}` as Parameters<typeof t>[0]))),
+          { onchange: (e: Event) => updateSettings({ mode: (e.target as HTMLSelectElement).value as Mode }) },
+          (['auto', 'light', 'dark'] as Mode[]).map((v) => h('option', { value: v, selected: s.mode === v }, t(`mode_${v}` as Parameters<typeof t>[0]))),
         ),
       ),
     ),

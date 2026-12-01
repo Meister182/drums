@@ -1,6 +1,6 @@
 import { engine } from '../core/audio';
 import { decodeSheet, encodeSheet } from '../core/codec';
-import { clear, h } from '../core/dom';
+import { clear, h, rich } from '../core/dom';
 import { renderScore, type ScoreLayout } from '../core/notation';
 import {
   INSTS,
@@ -445,6 +445,7 @@ export function studioView(root: HTMLElement, [code]: string[]) {
   }
 
   const gridHelpEl = h('p', { class: 'muted small' });
+  const editingNote = h('div', { class: 'shared-note no-print', hidden: true });
   const actions = h(
     'div',
     { class: 'actions no-print' },
@@ -515,6 +516,7 @@ export function studioView(root: HTMLElement, [code]: string[]) {
       'div',
       { class: 'studio' },
       h('header', { class: 'practice-head no-print' }, h('h1', null, t('studioTitle')), h('p', { class: 'lead' }, t('studioLead'))),
+      editingNote,
       printTitle,
       printInfo,
       form,
@@ -554,6 +556,8 @@ export function studioView(root: HTMLElement, [code]: string[]) {
         p = sheet.pattern;
         title = sheet.title;
         info = sheet.info;
+        editingNote.hidden = false;
+        editingNote.append(...rich(t('editingCopy', { title: sheet.title || t('untitled') })));
         start();
       })
       .catch(() => {

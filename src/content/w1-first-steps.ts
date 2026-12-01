@@ -126,13 +126,6 @@ export const W1: World = {
           },
         },
         {
-          demo: { sub: 1, bpm: 60, counts: true, tracks: { sn: 'xxxx|xxxx' } },
-          caption: {
-            en: 'Quarter notes at 60 BPM: one note per click.',
-            pt: 'Semínimas a 60 BPM: uma nota por clique.',
-          },
-        },
-        {
           tip: {
             en: 'Count out loud: "1, 2, 3, 4". Your voice helps your hands stay in time.',
             pt: 'Conte em voz alta: "1, 2, 3, 4". Sua voz ajuda as mãos a ficarem no tempo.',
@@ -142,39 +135,14 @@ export const W1: World = {
       exercises: [
         {
           id: 'quarters-60',
-          title: { en: 'Quarters at 60', pt: 'Semínimas a 60' },
+          title: { en: 'Quarters from 60 to 80', pt: 'Semínimas de 60 a 80' },
           info: {
-            en: 'One snare note on every click. Try to land exactly on it.',
-            pt: 'Uma nota na Caixa a cada clique. Tente cair exatamente nele.',
+            en: 'One snare note on every click. Start at 60, then raise the tempo by 5 each time it feels easy. Reach 80 for the third star.',
+            pt: 'Uma nota na Caixa a cada clique. Comece a 60 e suba 5 cada vez que ficar fácil. Chegue a 80 para a terceira estrela.',
           },
           sub: 1,
           bpm: 60,
-          input: 'one',
-          counts: true,
-          tracks: { sn: 'xxxx|xxxx' },
-        },
-        {
-          id: 'quarters-70',
-          title: { en: 'Quarters at 70', pt: 'Semínimas a 70' },
-          info: {
-            en: 'A little faster now. Keep every note the same volume.',
-            pt: 'Um pouco mais rápido. Mantenha todas as notas com o mesmo volume.',
-          },
-          sub: 1,
-          bpm: 70,
-          input: 'one',
-          counts: true,
-          tracks: { sn: 'xxxx|xxxx' },
-        },
-        {
-          id: 'quarters-80',
-          title: { en: 'Quarters at 80', pt: 'Semínimas a 80' },
-          info: {
-            en: 'Stay relaxed as the tempo goes up. Do not rush ahead of the click.',
-            pt: 'Fique relaxado com o andamento mais alto. Não corra na frente do clique.',
-          },
-          sub: 1,
-          bpm: 80,
+          goal: 80,
           input: 'one',
           counts: true,
           tracks: { sn: 'xxxx|xxxx' },
@@ -342,13 +310,6 @@ export const W1: World = {
         },
         { widget: 'counting' },
         {
-          demo: { sub: 2, bpm: 70, counts: true, tracks: { sn: 'xx xx xx xx' } },
-          caption: {
-            en: 'Eight even notes per bar.',
-            pt: 'Oito notas iguais por compasso.',
-          },
-        },
-        {
           tip: {
             en: 'The "&" is called the **upbeat**. Feel it exactly halfway between two clicks.',
             pt: 'O "e" é o **contratempo**. Sinta-o exatamente no meio entre dois cliques.',
@@ -460,19 +421,6 @@ export const W1: World = {
       ],
       exercises: [
         {
-          id: 'eighths-right-lead',
-          title: { en: 'Eighths, right lead', pt: 'Colcheias, começando com a direita' },
-          info: {
-            en: 'Start every beat with your right hand.',
-            pt: 'Comece cada tempo com a mão direita.',
-          },
-          sub: 2,
-          bpm: 80,
-          counts: true,
-          tracks: { sn: 'xx xx xx xx' },
-          stick: 'RL RL RL RL',
-        },
-        {
           id: 'eighths-left-lead',
           title: { en: 'Eighths, left lead', pt: 'Colcheias, começando com a esquerda' },
           info: {
@@ -484,19 +432,6 @@ export const W1: World = {
           counts: true,
           tracks: { sn: 'xx xx xx xx' },
           stick: 'LR LR LR LR',
-        },
-        {
-          id: 'sixteenth-singles-slow',
-          title: { en: 'Slow sixteenths', pt: 'Semicolcheias lentas' },
-          info: {
-            en: 'Four notes per beat, hand to hand. Stay loose and let the sticks bounce.',
-            pt: 'Quatro notas por tempo, mão a mão. Fique solto e deixe as baquetas quicarem.',
-          },
-          sub: 4,
-          bpm: 60,
-          counts: true,
-          tracks: { sn: 'xxxx xxxx xxxx xxxx' },
-          stick: 'RLRL RLRL RLRL RLRL',
         },
         {
           id: 'snare-to-floor-tom',

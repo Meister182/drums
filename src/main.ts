@@ -3,6 +3,7 @@ import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/nunito/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
+import '@fontsource/patrick-hand/latin-400.css';
 import './styles/main.css';
 import { engine } from './core/audio';
 import { clear, h } from './core/dom';

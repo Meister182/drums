@@ -33,18 +33,6 @@ export const W2: World = {
           },
         },
         {
-          demo: {
-            sub: 2,
-            bpm: 80,
-            counts: true,
-            tracks: { hh: 'xx xx xx xx', sn: '.. x. .. x.', bd: 'x. .. x. ..' },
-          },
-          caption: {
-            en: 'The full rock beat.',
-            pt: 'A levada de rock completa.',
-          },
-        },
-        {
           tip: {
             en: 'The snare on 2 and 4 is the **backbeat**. Make it strong and steady.',
             pt: 'A Caixa no 2 e no 4 é o **backbeat**. Toque forte e firme.',
@@ -133,18 +121,6 @@ export const W2: World = {
           p: {
             en: 'Hands stay the same, the **bass drum** moves. A kick on an "&" makes the beat bounce.',
             pt: 'As mãos ficam iguais, o **Bumbo** muda. Um Bumbo no "e" faz a levada balançar.',
-          },
-        },
-        {
-          demo: {
-            sub: 2,
-            bpm: 80,
-            counts: true,
-            tracks: { hh: 'xx xx xx xx', sn: '.. x. .. x.', bd: 'x. .. xx ..' },
-          },
-          caption: {
-            en: 'Kick on 1, 3 and the "&" of 3.',
-            pt: 'Bumbo no 1, no 3 e no "e" do 3.',
           },
         },
         {
@@ -345,13 +321,6 @@ export const W2: World = {
           p: {
             en: 'Use the **rebound**. Throw the stick down and let it bounce into the second note.',
             pt: 'Use o **rebote**. Jogue a baqueta e deixe ela quicar para a segunda nota.',
-          },
-        },
-        {
-          demo: { sub: 4, bpm: 60, counts: true, tracks: { sn: 'xxxx xxxx xxxx xxxx' }, stick: 'RRLL RRLL RRLL RRLL' },
-          caption: {
-            en: 'Doubles in sixteenths.',
-            pt: 'Toques duplos em semicolcheias.',
           },
         },
         {

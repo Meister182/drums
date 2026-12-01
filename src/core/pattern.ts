@@ -1,5 +1,5 @@
 export type SigId = '2/4' | '3/4' | '4/4' | '5/4' | '6/8' | '9/8' | '12/8';
-export type Sub = 1 | 2 | 3 | 4 | 6 | 8;
+export type Sub = 1 | 2 | 3 | 4 | 6 | 8 | 12;
 export type Inst = 'cr' | 'rd' | 'hho' | 'hh' | 't1' | 'sn' | 't2' | 'ft' | 'bd' | 'hf';
 /** 0 rest, 1 hit, 2 accent, 3 ghost note. */
 export type Hit = 0 | 1 | 2 | 3;
@@ -22,7 +22,8 @@ export type Pattern = {
 };
 
 export const SIGS: SigId[] = ['2/4', '3/4', '4/4', '5/4', '6/8', '9/8', '12/8'];
-export const SUBS: Sub[] = [1, 2, 3, 4, 6, 8];
+// Order matters: share codes store the index, so only ever append.
+export const SUBS: Sub[] = [1, 2, 3, 4, 6, 8, 12];
 export const COMPOUND_SUBS: Sub[] = [1, 3, 6];
 // Order matters: share codes store the index, so only ever append.
 export const INSTS: Inst[] = ['cr', 'rd', 'hho', 'hh', 't1', 'sn', 't2', 'ft', 'bd', 'hf'];
@@ -85,6 +86,17 @@ export function hitAt(p: Pattern, step: number): boolean {
 }
 
 export type Expected = { step: number; lane: Lane; time: number };
+
+/** Shortest gap between two strokes, in steps, wrapping round the loop. */
+export function minGapSteps(p: Pattern): number {
+  const n = totalSteps(p);
+  const on: number[] = [];
+  for (let i = 0; i < n; i += 1) if (hitAt(p, i)) on.push(i);
+  if (on.length < 2) return p.sub;
+  let gap = n - on[on.length - 1] + on[0];
+  for (let i = 1; i < on.length; i += 1) gap = Math.min(gap, on[i] - on[i - 1]);
+  return gap;
+}
 
 /** The strokes a student is expected to play, with times in seconds from the pattern start. */
 export function expectedHits(p: Pattern, bpm = p.bpm): Expected[] {
@@ -293,7 +305,11 @@ export function countLabels(sig: SigId, sub: Sub): string[] {
     }
     return out;
   }
-  const syllables: Record<Sub, string[]> = {
+  if (sub === 12) {
+    for (let b = 0; b < beats * 12; b += 1) out.push(b % 12 === 0 ? String(b / 12 + 1) : '');
+    return out;
+  }
+  const syllables: Record<Exclude<Sub, 12>, string[]> = {
     1: [''],
     2: ['', '&'],
     3: ['', 'tri', 'let'],
@@ -302,7 +318,7 @@ export function countLabels(sig: SigId, sub: Sub): string[] {
     8: ['', '', 'e', '', '&', '', 'a', ''],
   };
   for (let b = 0; b < beats; b += 1) {
-    for (const syl of syllables[sub]) out.push(syl === '' && out.length % sub === 0 ? String(b + 1) : syl);
+    for (const syl of syllables[sub as Exclude<Sub, 12>]) out.push(syl === '' && out.length % sub === 0 ? String(b + 1) : syl);
   }
   return out;
 }

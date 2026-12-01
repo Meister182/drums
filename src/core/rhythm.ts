@@ -48,6 +48,14 @@ const COMPOUND: Record<number, Table> = {
   ],
 };
 
+// Twelve per beat is written as a 12:8 group of 32nds.
+const TWELVE: Table = [
+  { len: 8, duration: 'q', dots: 0 },
+  { len: 4, duration: '8', dots: 0 },
+  { len: 2, duration: '16', dots: 0 },
+  { len: 1, duration: '32', dots: 0 },
+];
+
 // Sub 6 in simple time is written as sextuplet sixteenths.
 const SEXTUPLET: Table = [
   { len: 4, duration: 'q', dots: 0 },
@@ -59,12 +67,14 @@ export function tupletOf(sig: SigId, sub: Sub): { num: number; occupied: number 
   if (isCompound(sig)) return null;
   if (sub === 3) return { num: 3, occupied: 2 };
   if (sub === 6) return { num: 6, occupied: 4 };
+  if (sub === 12) return { num: 12, occupied: 8 };
   return null;
 }
 
 function tableFor(sig: SigId, sub: Sub): Table {
   if (isCompound(sig)) return COMPOUND[sub];
   if (sub === 6) return SEXTUPLET;
+  if (sub === 12) return TWELVE;
   return SIMPLE[sub];
 }
 
@@ -111,6 +121,21 @@ export function beatTokens(sig: SigId, sub: Sub, onsets: number[]): Token[] {
     if (gap > pick.len) restFill(start + pick.len, gap - pick.len);
   });
   return tokens;
+}
+
+/**
+ * The coarsest grid that holds a beat's onsets. A beat on a fine grid that only
+ * has eighths is then written as eighths, and triplet and sixteenth beats can
+ * sit side by side in one bar.
+ */
+export function reduceBeat(sig: SigId, sub: Sub, onsets: number[]): { sub: Sub; factor: number; onsets: number[] } {
+  const candidates: Sub[] = isCompound(sig) ? [1, 3, 6] : [1, 2, 4, 8, 3, 6, 12];
+  for (const d of candidates) {
+    if (d > sub || sub % d !== 0) continue;
+    const factor = sub / d;
+    if (onsets.every((o) => o % factor === 0)) return { sub: d, factor, onsets: onsets.map((o) => o / factor) };
+  }
+  return { sub, factor: 1, onsets };
 }
 
 /** Rest values that fill an empty bar in one symbol, when one exists. */

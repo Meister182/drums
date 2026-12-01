@@ -9,13 +9,15 @@ import {
   INST_INFO,
   clampBpm,
   expectedHits,
+  beatsPerBar,
   lanesFor,
+  minGapSteps,
   type Inst,
   type Lane,
   type Pattern,
 } from '../core/pattern';
 import { sprite } from '../core/sprites';
-import { logPractice, recordResult, saveToLibrary, starsOf } from '../core/storage';
+import { loadProgress, logPractice, recordResult, saveToLibrary, starsOf } from '../core/storage';
 import { app, onPrint, t, toast } from '../app';
 
 export type PracticeSpec = {
@@ -130,11 +132,18 @@ export function practicePanel(spec: PracticeSpec) {
 
   // ---- header ----
   const starsHolder = h('span', { class: 'head-stars' }, spec.key ? starRow(starsOf(spec.key)) : null);
+  const bestLine = h('p', { class: 'best-line' });
+  const showBest = () => {
+    const best = spec.key ? loadProgress()[spec.key] : undefined;
+    bestLine.textContent = best ? t('bestScore', { score: best.score, bpm: best.bpm }) : spec.key ? t('noScoreYet') : '';
+  };
+  showBest();
   const head = h(
     'header',
     { class: 'practice-head' },
     h('h1', null, spec.title, ' ', starsHolder),
     spec.info ? h('p', { class: 'lead' }, rich(spec.info)) : null,
+    bestLine,
     h(
       'p',
       { class: 'meta' },
@@ -169,7 +178,9 @@ export function practicePanel(spec: PracticeSpec) {
     bpm = clampBpm(v);
     bpmInput.value = String(bpm);
     bpmRange.value = String(bpm);
-    if (mode !== 'idle') stop();
+    // Listening follows the new tempo live; a scored test restarts so it stays fair.
+    if (mode === 'listen') engine.setBpm(bpm);
+    else if (mode === 'test') stop();
   }
 
   const check = (label: string, value: boolean, set: (v: boolean) => void, help?: string) =>
@@ -247,6 +258,7 @@ export function practicePanel(spec: PracticeSpec) {
   // ---- pads ----
   const padEls = new Map<Lane, HTMLButtonElement>();
   const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+  const feedbackPass = h('div', { class: 'muted small center' });
   const midiStatus = h('span', { class: 'muted small' });
   const padRow = h(
     'div',
@@ -288,6 +300,7 @@ export function practicePanel(spec: PracticeSpec) {
     h('p', { class: 'muted small' }, t(`padsHelp_${p.input}` as Parameters<typeof t>[0])),
     padRow,
     feedback,
+    feedbackPass,
     h('div', { class: 'row' }, midiBtn, midiStatus),
   );
 
@@ -299,18 +312,23 @@ export function practicePanel(spec: PracticeSpec) {
   const saveBtn = h('button', { class: 'btn', type: 'button', onclick: () => void save() }, t('saveLibrary'));
   const customizeBtn = h(
     'button',
-    { class: 'btn', type: 'button', onclick: () => void customize() },
-    t('customize'),
+    { class: 'btn primary', type: 'button', onclick: () => void customize() },
+    `✎ ${t('customize')}`,
   );
   const printBtn = h('button', { class: 'btn', type: 'button', onclick: () => window.print() }, t('printPdf'));
   const actions = h(
-    'div',
-    { class: 'actions no-print' },
-    ...(spec.extraActions ?? []),
-    customizeBtn,
-    shareBtn,
-    saveBtn,
-    printBtn,
+    'section',
+    { class: 'panel tweak no-print' },
+    spec.extraActions?.length ? h('div', { class: 'actions' }, ...spec.extraActions) : null,
+    h('h2', null, t('tweakTitle')),
+    h(
+      'ul',
+      { class: 'pixel-list' },
+      h('li', null, rich(t('tweakTempo'))),
+      h('li', null, rich(t('tweakNotes'))),
+      h('li', null, rich(t('tweakShare'))),
+    ),
+    h('div', { class: 'actions' }, customizeBtn, shareBtn, saveBtn, printBtn),
   );
 
   const printFoot = h('div', { class: 'print-only print-foot' });
@@ -389,7 +407,7 @@ export function practicePanel(spec: PracticeSpec) {
       return;
     }
     countBadge.hidden = true;
-    liveBpm.textContent = f.bpm !== bpm ? `→ ${f.bpm} BPM` : '';
+    liveBpm.textContent = ramp && f.bpm !== bpm ? `→ ${f.bpm} BPM` : '';
     if (!layout) return;
     const pos = layout.steps[f.step];
     if (!pos) return;
@@ -437,10 +455,12 @@ export function practicePanel(spec: PracticeSpec) {
     clear(results);
     feedback.textContent = '';
     liveBpm.textContent = '';
-    const passesForTest = p.bars >= 4 ? 1 : p.bars >= 2 ? 2 : 4;
+    // About eight beats or more, so a test is long enough to judge but short enough to finish.
+    const passesForTest = Math.max(1, Math.ceil(8 / (beatsPerBar(p.sig) * p.bars)));
+    const totalPasses = ramp ? passesForTest * 4 : passesForTest;
     if (next === 'test') {
-      const stepDur = 60 / bpm / p.sub;
-      grader = new Grader(windowFor(stepDur));
+      // The window depends on the closest two strokes, not on the grid.
+      grader = new Grader(windowFor((minGapSteps(p) * 60) / bpm / p.sub));
     } else {
       grader = null;
     }
@@ -449,7 +469,7 @@ export function practicePanel(spec: PracticeSpec) {
       {
         pattern: p,
         bpm,
-        passes: next === 'test' ? (ramp ? passesForTest * 4 : passesForTest) : loop || ramp ? Infinity : 1,
+        passes: next === 'test' ? totalPasses : loop || ramp ? Infinity : 1,
         countIn: next === 'test' ? true : countIn,
         metronome,
         metroSubdivide: subdivide,
@@ -460,6 +480,7 @@ export function practicePanel(spec: PracticeSpec) {
         onFrame: (f) => {
           if (f.phase === 'play' && f.pass !== passSeen) {
             passSeen = f.pass;
+            if (next === 'test' && f.pass >= 0) feedbackPass.textContent = t('passN', { i: f.pass + 1, n: totalPasses });
             if (f.pass > 0) clearMarks(f.pass);
           }
           showFrame(f);
@@ -479,6 +500,7 @@ export function practicePanel(spec: PracticeSpec) {
     const wasTest = mode === 'test';
     mode = 'idle';
     input.capture = false;
+    feedbackPass.textContent = '';
     cursor.hidden = true;
     countBadge.hidden = true;
     liveBpm.textContent = '';
@@ -498,6 +520,7 @@ export function practicePanel(spec: PracticeSpec) {
       best = recordResult(spec.key, r.stars, r.score, testBpm);
       clear(starsHolder);
       starsHolder.appendChild(starRow(starsOf(spec.key)));
+      showBest();
     }
     showResult(r, best);
     spec.onResult?.(r);

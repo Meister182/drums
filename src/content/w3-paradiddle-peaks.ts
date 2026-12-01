@@ -43,13 +43,6 @@ export const W3: World = {
           ],
         },
         {
-          demo: { sub: 2, bpm: 70, counts: true, tracks: { sn: 'Xx Xx Xx Xx' }, stick: 'RL RL RL RL' },
-          caption: {
-            en: 'Accents on every beat, taps on the "&".',
-            pt: 'Acentos em cada tempo, toques fracos no "e".',
-          },
-        },
-        {
           tip: {
             en: 'Stick height controls volume. Do not hit harder, lift higher.',
             pt: 'A altura da baqueta controla o volume. Não bata mais forte, levante mais.',
@@ -143,13 +136,6 @@ export const W3: World = {
           p: {
             en: 'The double at the end makes the lead hand switch. Accent the first note of each group.',
             pt: 'O duplo no final troca a mão que começa. Acentue a primeira nota de cada grupo.',
-          },
-        },
-        {
-          demo: { sub: 4, bpm: 70, tracks: { sn: 'Xxxx Xxxx Xxxx Xxxx' }, stick: 'RLRR LRLL RLRR LRLL' },
-          caption: {
-            en: 'Accented paradiddles in sixteenths.',
-            pt: 'Paradiddles acentuados em semicolcheias.',
           },
         },
         {
@@ -267,18 +253,6 @@ export const W3: World = {
           ],
         },
         {
-          demo: {
-            sub: 4,
-            bpm: 75,
-            counts: true,
-            tracks: { hh: 'x.x. x.x. x.x. x.x.', sn: '.... x... .... x...', bd: 'x... ...x x... ....' },
-          },
-          caption: {
-            en: 'A kick on the "a" of 2 leads into beat 3.',
-            pt: 'Um Bumbo no "a" do 2 leva para o tempo 3.',
-          },
-        },
-        {
           tip: {
             en: 'Count the sixteenths out loud before you play a new kick pattern.',
             pt: 'Conte as semicolcheias em voz alta antes de tocar um novo desenho de Bumbo.',
@@ -374,13 +348,6 @@ export const W3: World = {
           p: {
             en: 'With alternating hands, the lead hand switches every beat: R L R, L R L.',
             pt: 'Com mãos alternadas, a mão que começa troca a cada tempo: R L R, L R L.',
-          },
-        },
-        {
-          demo: { sub: 3, bpm: 60, counts: true, tracks: { sn: 'xxx xxx xxx xxx' }, stick: 'RLR LRL RLR LRL' },
-          caption: {
-            en: 'Triplets on the snare, hand to hand.',
-            pt: 'Tercinas na Caixa, mão a mão.',
           },
         },
         {

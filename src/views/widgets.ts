@@ -1,7 +1,7 @@
 import { Formatter, Renderer, Stave, StaveNote, Voice, Beam, Barline } from 'vexflow/bravura';
 import { engine } from '../core/audio';
 import { clear, h, rich } from '../core/dom';
-import { randomRhythm, sameHits, type Level } from '../core/generator';
+import { mutatePattern, sameHits, shuffle } from '../core/generator';
 import { renderScore, type ScoreLayout } from '../core/notation';
 import { type Inst, type Pattern, type Sub } from '../core/pattern';
 import { sprite } from '../core/sprites';
@@ -361,15 +361,6 @@ export function valuesWidget(): Widget {
   return { el, destroy: () => engine.stop() };
 }
 
-const shuffle = <T>(xs: T[]) => {
-  const a = xs.slice();
-  for (let i = a.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
-
 function quizShell(title: string, key: string, rounds: number, makeRound: (done: (ok: boolean) => void) => HTMLElement): Widget {
   let round = 0;
   let right = 0;
@@ -410,11 +401,77 @@ function quizShell(title: string, key: string, rounds: number, makeRound: (done:
       makeRound((ok) => {
         if (ok) right += 1;
         round += 1;
-        window.setTimeout(next, ok ? 700 : 1500);
+        stage.append(answerFeedback(ok, next, round >= rounds));
       }),
     );
   }
   return { el, destroy: () => engine.stop() };
+}
+
+/** "Correct" or "Not quite", with a button to move on when the student is ready. */
+export function answerFeedback(ok: boolean, next: () => void, last: boolean) {
+  const btn = h('button', { class: 'btn primary', type: 'button', onclick: next }, last ? t('quizFinish') : `${t('quizNext')} →`);
+  requestAnimationFrame(() => btn.focus());
+  return h(
+    'div',
+    { class: `quiz-feedback pop ${ok ? 'j-perfect' : 'j-miss'}`, role: 'status' },
+    h('strong', null, ok ? t('quizRight') : t('quizWrong')),
+    btn,
+  );
+}
+
+/** One listening question: play a rhythm, pick its sheet among the options. */
+export function earRoundView(
+  answer: Pattern,
+  options: Pattern[],
+  opts: { click: boolean; bpm?: number },
+  done: (ok: boolean) => void,
+): HTMLElement {
+  const bpm = opts.bpm ?? answer.bpm;
+  const play = async () => {
+    await engine.ensure().catch(() => undefined);
+    engine.play(
+      { pattern: answer, bpm, passes: 1, countIn: !opts.click, metronome: opts.click, guide: true },
+      {},
+    );
+  };
+  let answered = false;
+  const cards = options.map((p, i) => {
+    const host = h('div', { class: 'score' });
+    const card = h(
+      'button',
+      {
+        type: 'button',
+        class: 'choice-card paper',
+        'aria-label': t('optionN', { n: i + 1 }),
+        onclick: () => {
+          if (answered) return;
+          answered = true;
+          const ok = p === answer;
+          card.classList.add(ok ? 'right' : 'wrong');
+          cards[options.indexOf(answer)].classList.add('right');
+          done(ok);
+        },
+      },
+      h('span', { class: 'choice-num' }, String(i + 1)),
+      host,
+    );
+    requestAnimationFrame(() => {
+      try {
+        renderScore(host, p, { counts: false, sticking: false });
+      } catch (e) {
+        console.error(e);
+      }
+    });
+    return card;
+  });
+  void play();
+  return h(
+    'div',
+    null,
+    h('p', { class: 'row' }, t('earQuizPrompt'), h('button', { class: 'btn small', type: 'button', onclick: () => void play() }, `▶ ${t('playAgain')}`)),
+    h('div', { class: 'choice-cards' }, cards),
+  );
 }
 
 export function kitQuiz(key: string): Widget {
@@ -464,61 +521,18 @@ export function kitQuiz(key: string): Widget {
   });
 }
 
-/** Hear a rhythm and pick its notation from three. */
-export function earQuiz(key: string, pool: Pattern[], level: Level = 2): Widget {
+/**
+ * Hear one of the lesson's rhythms and pick its sheet. The wrong answers are
+ * the same rhythm with one beat changed, so the student has to listen closely.
+ */
+export function earQuiz(key: string, pool: Pattern[]): Widget {
   return quizShell(t('earQuizTitle'), key, 5, (done) => {
-    let candidates = shuffle(pool);
-    const answer = candidates[0] ?? randomRhythm(level, 1);
-    const wrong: Pattern[] = [];
-    for (const c of candidates.slice(1)) {
-      if (wrong.length >= 2) break;
-      if (!sameHits(c, answer) && !wrong.some((w) => sameHits(w, c))) wrong.push(c);
+    const answer = pool[Math.floor(Math.random() * pool.length)];
+    const options: Pattern[] = [answer];
+    for (let guard = 0; options.length < 4 && guard < 60; guard += 1) {
+      const c = mutatePattern(answer);
+      if (!options.some((o) => sameHits(o, c))) options.push(c);
     }
-    let guard = 0;
-    while (wrong.length < 2 && guard++ < 50) {
-      const r = randomRhythm(level, answer.bars > 2 ? 2 : answer.bars);
-      if (!sameHits(r, answer) && !wrong.some((w) => sameHits(w, r))) wrong.push(r);
-    }
-    candidates = shuffle([answer, ...wrong]);
-    const play = async () => {
-      await engine.ensure().catch(() => undefined);
-      engine.play({ pattern: answer, bpm: answer.bpm, passes: 1, countIn: false, metronome: true, guide: true }, {});
-    };
-    let answered = false;
-    const cards = candidates.map((p) => {
-      const host = h('div', { class: 'score' });
-      const card = h(
-        'button',
-        {
-          type: 'button',
-          class: 'choice-card paper',
-          onclick: () => {
-            if (answered) return;
-            answered = true;
-            engine.stop();
-            const ok = p === answer;
-            card.classList.add(ok ? 'right' : 'wrong');
-            cards[candidates.indexOf(answer)].classList.add('right');
-            done(ok);
-          },
-        },
-        host,
-      );
-      requestAnimationFrame(() => {
-        try {
-          renderScore(host, p, { counts: false, sticking: false });
-        } catch (e) {
-          console.error(e);
-        }
-      });
-      return card;
-    });
-    void play();
-    return h(
-      'div',
-      null,
-      h('p', null, t('earQuizPrompt'), ' ', h('button', { class: 'btn small', type: 'button', onclick: () => void play() }, `▶ ${t('playAgain')}`)),
-      h('div', { class: 'choice-cards' }, cards),
-    );
+    return earRoundView(answer, shuffle(options), { click: true }, done);
   });
 }

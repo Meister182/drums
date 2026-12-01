@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSheet, encodeSheet, fitBytes, packSheet, unpackSheet } from '../src/core/codec';
 import { Grader, judge, starsFor, summarize } from '../src/core/grading';
-import { randomRhythm, sameHits } from '../src/core/generator';
+import { EAR_LEVELS, METERS, cellsToPattern, earRound, mutatePattern, randomRhythmFrom, sameHits } from '../src/core/generator';
 import {
   countLabels,
   expectedHits,
   lanesFor,
+  minGapSteps,
   normalizePattern,
   parseSpec,
   reshape,
   totalSteps,
   type Pattern,
 } from '../src/core/pattern';
-import { beatTokens, tupletOf } from '../src/core/rhythm';
+import { beatTokens, reduceBeat, tupletOf } from '../src/core/rhythm';
 import { normalizeLibrary, normalizeProgress, normalizeSettings } from '../src/core/storage';
 import { WORLDS } from '../src/content';
 import { parseSpec as parse } from '../src/core/pattern';
@@ -194,7 +195,10 @@ describe('storage normalizers', () => {
     expect(s.latencyMs).toBe(300);
     expect(s.master).toBe(0);
     expect(s.clickSound).toBe('click');
-    expect(s.theme).toBe('night');
+    expect(s.mode).toBe('dark');
+    expect(s.style).toBe('pixel');
+    expect(normalizeSettings({ style: 'sketch', mode: 'light' })).toMatchObject({ style: 'sketch', mode: 'light' });
+    expect(normalizeSettings({ style: '<b>' }).style).toBe('pixel');
   });
 
   it('drops malformed library and progress entries', () => {
@@ -206,13 +210,52 @@ describe('storage normalizers', () => {
 });
 
 describe('generator', () => {
-  it('makes valid rhythms at every level', () => {
-    for (const level of [1, 2, 3, 4, 5, 6] as const) {
-      const p: Pattern = randomRhythm(level, 2, () => 0.5);
-      expect(normalizePattern(p)).toEqual(p);
-      expect(p.tracks[0].hits[0]).toBe(1);
-      expect(sameHits(p, p)).toBe(true);
+  it('makes valid rhythms for every level and metre', () => {
+    for (const level of EAR_LEVELS) {
+      for (const meter of METERS) {
+        for (let k = 0; k < 20; k += 1) {
+          const p = randomRhythmFrom({ meter, figures: level.figures, bars: 2, bpm: 80 });
+          expect(normalizePattern(p)).toEqual(p);
+          expect(p.tracks[0].hits.some(Boolean)).toBe(true);
+        }
+      }
     }
+  });
+
+  it('mixes triplets and sixteenths on one grid', () => {
+    const p = cellsToPattern([[0, 4, 8], [0, 3, 6, 9], [0], []], { meter: '4/4', figures: [], bars: 1, bpm: 80 });
+    expect(p.sub).toBe(12);
+    expect(reduceBeat('4/4', 12, [0, 4, 8])).toMatchObject({ sub: 3, onsets: [0, 1, 2] });
+    expect(reduceBeat('4/4', 12, [0, 3, 6, 9])).toMatchObject({ sub: 4, onsets: [0, 1, 2, 3] });
+    expect(reduceBeat('4/4', 12, [0, 6])).toMatchObject({ sub: 2 });
+    expect(reduceBeat('4/4', 12, [0])).toMatchObject({ sub: 1 });
+    expect(tupletOf('4/4', 12)).toEqual({ num: 12, occupied: 8 });
+  });
+
+  it('builds distinct options, close ones on hard', () => {
+    for (let k = 0; k < 50; k += 1) {
+      const cfg = { meter: '4/4' as const, bpm: 80, ...EAR_LEVELS[6] };
+      const { answer, options } = earRound(cfg);
+      expect(options).toContain(answer);
+      expect(options).toHaveLength(cfg.choices);
+      const keys = new Set(options.map((o) => o.tracks[0].hits.join()));
+      expect(keys.size).toBe(options.length);
+      expect(new Set(options.map((o) => o.sub)).size).toBe(1);
+    }
+  });
+
+  it('mutates one spot of a lesson pattern', () => {
+    const p = parseSpec({ sub: 2, bpm: 80, tracks: { hh: 'xx xx xx xx', sn: '.. x. .. x.', bd: 'x. .. x. ..' } });
+    for (let k = 0; k < 30; k += 1) {
+      const m = mutatePattern(p);
+      expect(sameHits(m, p)).toBe(false);
+      expect(normalizePattern(m)).not.toBeNull();
+    }
+  });
+
+  it('measures the closest gap between strokes', () => {
+    expect(minGapSteps(parseSpec({ sub: 4, bpm: 80, tracks: { sn: 'x... x... x... x...' } }))).toBe(4);
+    expect(minGapSteps(parseSpec({ sub: 4, bpm: 80, tracks: { sn: 'x.x. x... x... ...x' } }))).toBe(1);
   });
 });
 

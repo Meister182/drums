@@ -1,7 +1,9 @@
 import type { ClickSound } from './audio';
 
 export type Lang = 'en' | 'pt';
-export type Theme = 'auto' | 'day' | 'night';
+export type Mode = 'auto' | 'light' | 'dark';
+export type Style = 'pixel' | 'sketch' | 'studio';
+export const STYLES: Style[] = ['pixel', 'sketch', 'studio'];
 
 export type Settings = {
   latencyMs: number;
@@ -9,7 +11,8 @@ export type Settings = {
   kit: number;
   click: number;
   clickSound: ClickSound;
-  theme: Theme;
+  style: Style;
+  mode: Mode;
   tapSounds: boolean;
 };
 
@@ -30,7 +33,8 @@ export const DEFAULT_SETTINGS: Settings = {
   kit: 1,
   click: 0.8,
   clickSound: 'click',
-  theme: 'auto',
+  style: 'pixel',
+  mode: 'auto',
   tapSounds: true,
 };
 
@@ -91,7 +95,15 @@ export function normalizeSettings(raw: unknown): Settings {
     clickSound: ['click', 'wood', 'bell'].includes(r.clickSound as string)
       ? (r.clickSound as ClickSound)
       : DEFAULT_SETTINGS.clickSound,
-    theme: ['auto', 'day', 'night'].includes(r.theme as string) ? (r.theme as Theme) : 'auto',
+    style: STYLES.includes(r.style as Style) ? (r.style as Style) : 'pixel',
+    // v1 of the settings stored the mode as theme: day or night.
+    mode: ['auto', 'light', 'dark'].includes(r.mode as string)
+      ? (r.mode as Mode)
+      : r.theme === 'day'
+        ? 'light'
+        : r.theme === 'night'
+          ? 'dark'
+          : 'auto',
     tapSounds: r.tapSounds !== false,
   };
 }

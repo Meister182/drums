@@ -29,7 +29,10 @@ export function metronomeView(root: HTMLElement) {
 
   const bpmNum = h('output', { class: 'bpm-big', 'aria-live': 'off' }, String(bpm));
   const lights = h('div', { class: 'beat-lights' });
-  const pendulum = h('div', { class: 'pendulum' }, h('div', { class: 'bob' }));
+  const bob = h('div', { class: 'bob' });
+  const pendulum = h('div', { class: 'pendulum' }, bob);
+  let side = 1;
+  let lastFrameBpm = 0;
   const startBtn = h('button', { class: 'btn big primary', type: 'button', onclick: () => void toggle() }, `▶ ${t('start')}`);
   const range = h('input', {
     type: 'range',
@@ -50,8 +53,8 @@ export function metronomeView(root: HTMLElement) {
     bpm = clampBpm(v);
     bpmNum.textContent = String(bpm);
     range.value = String(bpm);
-    pendulum.style.setProperty('--swing', `${(60 / bpm) * 2}s`);
-    if (running && restart) void start();
+    // Change the tempo live, so the beat carries on without a restart.
+    if (running && restart) engine.setBpm(bpm);
   }
 
   let run = 0;
@@ -64,7 +67,7 @@ export function metronomeView(root: HTMLElement) {
     running = true;
     if (!started) started = performance.now();
     startBtn.textContent = `■ ${t('stop')}`;
-    pendulum.classList.add('swinging');
+    lastFrameBpm = 0;
     const beats = beatsPerBar(sig);
     engine.play(
       {
@@ -81,20 +84,28 @@ export function metronomeView(root: HTMLElement) {
       {
         onFrame: (f) => {
           if (f.phase !== 'play') return;
-          if (f.bpm !== bpm) {
-            bpm = f.bpm;
-            bpmNum.textContent = String(bpm);
-            range.value = String(bpm);
+          // Frames are queued ahead, so follow tempo changes made by the speed trainer only.
+          if (f.bpm !== lastFrameBpm) {
+            if (lastFrameBpm && f.bpm !== bpm && ramp) {
+              bpm = f.bpm;
+              bpmNum.textContent = String(bpm);
+              range.value = String(bpm);
+            }
+            lastFrameBpm = f.bpm;
           }
           if (f.step % sub !== 0) return;
           const beat = Math.floor(f.step / sub) % beats;
+          side = -side;
+          bob.style.transitionDuration = `${60 / f.bpm}s`;
+          bob.style.transform = `rotate(${side * 26}deg)`;
           lights.querySelectorAll('.light').forEach((l, i) => l.classList.toggle('lit', i === beat));
         },
         onEnd: () => {
           if (id !== run) return;
           running = false;
           startBtn.textContent = `▶ ${t('start')}`;
-          pendulum.classList.remove('swinging');
+          bob.style.transitionDuration = '0.3s';
+          bob.style.transform = 'rotate(0deg)';
           lights.querySelectorAll('.light').forEach((l) => l.classList.remove('lit'));
           if (started) logPractice((performance.now() - started) / 1000);
           started = 0;

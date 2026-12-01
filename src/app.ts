@@ -28,9 +28,16 @@ export function updateSettings(patch: Partial<Settings>) {
   applySettings();
 }
 
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+darkQuery.addEventListener('change', () => applySettings());
+
 export function applySettings() {
   const s = app.settings;
-  document.documentElement.dataset.theme = s.theme;
+  const root = document.documentElement;
+  root.dataset.style = s.style;
+  root.dataset.mode = s.mode === 'auto' ? (darkQuery.matches ? 'dark' : 'light') : s.mode;
+  const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || '#f6e7c8');
   engine.clickSound = s.clickSound;
   engine.setVolumes(s.master, s.kit, s.click);
 }

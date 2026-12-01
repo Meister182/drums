@@ -26,7 +26,7 @@ import {
   type Pattern,
   type Track,
 } from './pattern';
-import { barRest, beatTokens, tupletOf } from './rhythm';
+import { barRest, beatTokens, reduceBeat, tupletOf } from './rhythm';
 
 export type StepPos = { x: number; top: number; bottom: number };
 
@@ -66,7 +66,15 @@ export function renderScore(host: HTMLElement, p: Pattern, options: ScoreOptions
   const cs = getComputedStyle(host);
   const inner = host.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
   const width = Math.max(280, Math.floor(options.width ?? inner));
-  const minBar = 70 + perBar * (perBar > 12 ? 24 : 30);
+  // Width follows the busiest bar's symbols, not the grid: a fine grid with few notes stays compact.
+  let busiest = 0;
+  for (let bar = 0; bar < p.bars; bar += 1) {
+    let count = 0;
+    for (let i = bar * perBar; i < (bar + 1) * perBar; i += 1) if (p.tracks.some((t) => t.hits[i])) count += 1;
+    busiest = Math.max(busiest, count);
+  }
+  const symbols = Math.max(busiest + beats, beats * 2);
+  const minBar = 70 + symbols * (symbols > 12 ? 24 : 28);
   const firstExtra = 70;
   let barsPerLine = Math.max(1, Math.min(options.maxBarsPerLine ?? 4, Math.floor((width - firstExtra) / minBar)));
   barsPerLine = Math.min(barsPerLine, p.bars);
@@ -91,7 +99,6 @@ export function renderScore(host: HTMLElement, p: Pattern, options: ScoreOptions
   const steps: StepPos[] = [];
   const laneTable: Record<Lane, number>[] = [];
   const voices = voiceTracks(p);
-  const tuplet = tupletOf(p.sig, p.sub);
   const compound = isCompound(p.sig);
   const counts = countLabels(p.sig, p.sub);
   const { num, den } = sigParts(p.sig);
@@ -153,10 +160,12 @@ export function renderScore(host: HTMLElement, p: Pattern, options: ScoreOptions
             const beatStart = barStart + b * p.sub;
             const onsets: number[] = [];
             for (let s = 0; s < p.sub; s += 1) if (hitAt(beatStart + s).length) onsets.push(s);
-            const tokens = beatTokens(p.sig, p.sub, onsets);
+            const reduced = reduceBeat(p.sig, p.sub, onsets);
+            const tokens = beatTokens(p.sig, reduced.sub, reduced.onsets);
+            const tuplet = tupletOf(p.sig, reduced.sub);
             const beatNotes: StaveNote[] = [];
             for (const tok of tokens) {
-              const step = beatStart + tok.start;
+              const step = beatStart + tok.start * reduced.factor;
               let note: StaveNote;
               if (tok.rest) {
                 note = new StaveNote({ keys: [restKey], duration: `${tok.duration}r`, dots: tok.dots, clef: 'percussion' });

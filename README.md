@@ -12,9 +12,9 @@ Live at <https://meister182.github.io/drums/>.
 | Practice | `#/practice/<lesson>/<exercise>` | Listen, then **Play it**: tap along and get scored |
 | Shared exercise | `#/x/<code>` | An exercise carried entirely in a short link |
 | Studio | `#/studio[/<code>]` | Teachers build, share, save and print exercises |
-| Tools | `#/tools` | Metronome, Timing Dojo, Ear Training, Sight-Reading |
+| Tools | `#/tools` | Metronome, Timing Dojo, Ear Training (8 levels, mixable figures, adaptive), Sight-Reading |
 | Library | `#/library` | Saved exercises and progress |
-| Settings | `#/settings` | Volumes, click sound, latency calibration, MIDI, theme, backup |
+| Settings | `#/settings` | Volumes, click sound, latency calibration, MIDI, style (Cozy pixel, Sketchbook, Studio) with light and dark mode, backup |
 | Classic grid | `/legacy/` | The original notes-per-bar table, unchanged |
 
 Old share links (`/drums/?sig=…`) redirect to `/drums/legacy/` with the same query.

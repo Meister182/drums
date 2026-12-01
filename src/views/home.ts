@@ -4,7 +4,6 @@ import { loadLog, streak } from '../core/storage';
 import { L, t } from '../app';
 import { WORLDS, lessonNumber, lessonStars, nextLesson, worldStars } from '../content/lookup';
 import type { SpriteName } from '../content/types';
-import { starRow } from './practice';
 
 export function homeView(root: HTMLElement) {
   document.title = `Drum Den · ${t('tagline')}`;
@@ -84,7 +83,7 @@ export function homeView(root: HTMLElement) {
               h('span', { class: 'node-num' }, `${t('lesson')} ${lessonNumber(lesson.id)}`),
               h('strong', null, L(lesson.title)),
               h('span', { class: 'small muted' }, L(lesson.summary)),
-              starRow(Math.round((ls.earned / Math.max(1, ls.total)) * 3), 16),
+              nodeProgress(ls.earned, ls.total),
             ),
           ),
         );
@@ -126,4 +125,16 @@ export function toolsSection() {
 export function toolsView(root: HTMLElement) {
   document.title = `${t('toolsTitle')} · Drum Den`;
   root.append(toolsSection());
+}
+
+function nodeProgress(earned: number, total: number) {
+  const fill = h('span', { class: 'bar-fill' });
+  fill.style.width = `${total ? Math.round((earned / total) * 100) : 0}%`;
+  return h(
+    'span',
+    { class: 'node-progress', title: t('starsOutOf', { n: earned, total }) },
+    sprite('star', 14),
+    h('span', { class: 'small' }, `${earned}/${total}`),
+    h('span', { class: 'bar mini' }, fill),
+  );
 }

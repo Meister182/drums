@@ -244,6 +244,11 @@ export class Engine {
     this.transport = null;
   }
 
+  /** Change the tempo of what is playing, from the next step on. */
+  setBpm(bpm: number) {
+    this.transport?.setBpm(bpm);
+  }
+
   get playing() {
     return !!this.transport?.running;
   }
@@ -283,6 +288,10 @@ export class Transport {
     this.schedule();
     this.timer = window.setInterval(() => this.schedule(), 25);
     this.raf = requestAnimationFrame(this.frame);
+  }
+
+  setBpm(bpm: number) {
+    this.bpm = bpm;
   }
 
   stop(completed = false) {
